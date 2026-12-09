@@ -1,0 +1,21 @@
+# Keil MDK build output
+project/MDK_V5/objects/
+project/MDK_V5/listings/
+*.o
+*.d
+*.crf
+*.axf
+*.hex
+*.map
+*.htm
+*.lnp
+*.dep
+*.lst
+*.build_log.htm
+build_psdk.log
+
+# Keil user-specific workspace
+*.uvguix.*
+*.uvoptx.bak
+JLinkLog.txt
+*.iex
