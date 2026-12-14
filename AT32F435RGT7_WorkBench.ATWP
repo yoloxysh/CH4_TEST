@@ -62,11 +62,11 @@
             <ParametersSub name="RealBaudRate" value="115200"/>
         </Parameters>
     </USART2>
-    <USB_OTGFS1>
+    <USB_OTGFS2>
         <Mode>
             <ModeSub name="Mode" value="Device_Only"/>
         </Mode>
-    </USB_OTGFS1>
+    </USB_OTGFS2>
     <FREERTOS>
         <Mode>
             <ModeSub name="Activated" value="TRUE"/>
@@ -101,8 +101,8 @@
         <SPI1_IRQHandler>0;5;0;1;0;0</SPI1_IRQHandler>
         <USART1_IRQHandler>0;5;0;1;0;0</USART1_IRQHandler>
         <USART2_IRQHandler>0;5;0;1;0;0</USART2_IRQHandler>
-        <OTGFS1_WKUP_IRQHandler>0;5;0;1;0;0</OTGFS1_WKUP_IRQHandler>
-        <OTGFS1_IRQHandler>0;5;0;1;0;0</OTGFS1_IRQHandler>
+        <OTGFS2_WKUP_IRQHandler>0;5;0;1;0;0</OTGFS2_WKUP_IRQHandler>
+        <OTGFS2_IRQHandler>0;5;0;1;0;0</OTGFS2_IRQHandler>
         <FPU_IRQHandler>0;5;0;1;0;0</FPU_IRQHandler>
         <ACC_IRQHandler>0;5;0;1;0;0</ACC_IRQHandler>
     </NVIC>
@@ -139,8 +139,8 @@
         <PinSub pinname="PA7" signalname="SPI1_MOSI" signaltype="2"/>
         <PinSub pinname="PA9" signalname="USART1_TX" signaltype="2"/>
         <PinSub pinname="PA10" signalname="USART1_RX" signaltype="2"/>
-        <PinSub pinname="PA11" signalname="USB_OTGFS1_D-" signaltype="2"/>
-        <PinSub pinname="PA12" signalname="USB_OTGFS1_D+" signaltype="2"/>
+        <PinSub pinname="PB14" signalname="USB_OTGFS2_D-" signaltype="2"/>
+        <PinSub pinname="PB15" signalname="USB_OTGFS2_D+" signaltype="2"/>
         <PinSub pinname="PA13" signalname="DEBUG_JTMS_SWDIO" signaltype="2"/>
         <PinSub pinname="PA14" signalname="DEBUG_JTCK_SWCLK" signaltype="2"/>
         <PinSub pinname="PA15" signalname="DEBUG_JTDI" signaltype="2"/>
@@ -171,7 +171,7 @@
         <RankSub RankNum="47" FixPosFlag="FALSE" FuncName="wk_usart1_init" InstanceName="USART1" CodeSection="usart1 function" MainDoNotCallFlag="FALSE"/>
         <RankSub RankNum="48" FixPosFlag="FALSE" FuncName="wk_usart2_init" InstanceName="USART2" CodeSection="usart2 function" MainDoNotCallFlag="FALSE"/>
         <RankSub RankNum="55" FixPosFlag="FALSE" FuncName="wk_acc_init" InstanceName="ACC" CodeSection="acc function" MainDoNotCallFlag="FALSE"/>
-        <RankSub RankNum="56" FixPosFlag="FALSE" FuncName="wk_usb_otgfs1_init" InstanceName="USB_OTGFS1" CodeSection="usb_otgfs1 function" MainDoNotCallFlag="FALSE"/>
+        <RankSub RankNum="56" FixPosFlag="FALSE" FuncName="wk_usb_otgfs2_init" InstanceName="USB_OTGFS2" CodeSection="usb_otgfs2 function" MainDoNotCallFlag="FALSE"/>
         <RankSub RankNum="62" FixPosFlag="FALSE" FuncName="wk_spi1_init" InstanceName="SPI1" CodeSection="spi1 function" MainDoNotCallFlag="FALSE"/>
         <RankSub RankNum="72" FixPosFlag="FALSE" FuncName="wk_i2c1_init" InstanceName="I2C1" CodeSection="i2c1 function" MainDoNotCallFlag="FALSE"/>
     </FunctionRankInfo>

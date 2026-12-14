@@ -45,8 +45,8 @@ extern "C" {
 
 /* exported functions ------------------------------------------------------- */
 
-  /* init usb_otgfs1 function. */
-  void wk_usb_otgfs1_init(void);
+  /* init usb_otgfs2 function. */
+  void wk_usb_otgfs2_init(void);
 
 /* add user code begin exported functions */
 

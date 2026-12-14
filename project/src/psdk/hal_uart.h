@@ -3,6 +3,10 @@
 
 #include "dji_platform.h"
 
+void HalUart_StartInitStats(void);
+void HalUart_MarkRetry(void);
+void HalUart_PrintInitStats(void);
+
 T_DjiReturnCode HalUart_Init(E_DjiHalUartNum uartNum, uint32_t baudRate, T_DjiUartHandle *uartHandle);
 T_DjiReturnCode HalUart_DeInit(T_DjiUartHandle uartHandle);
 T_DjiReturnCode HalUart_WriteData(T_DjiUartHandle uartHandle, const uint8_t *buf, uint32_t len, uint32_t *realLen);

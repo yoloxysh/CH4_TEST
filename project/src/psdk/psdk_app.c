@@ -5,12 +5,38 @@
 #include "osal.h"
 #include "cdc_vcp.h"
 #include "wk_usart.h"
+#include "wk_i2c.h"
+#include "wk_system.h"
 #include "dji_sdk_app_info.h"
 #include "dji_core.h"
+#include "dji_aircraft_info.h"
 #include "dji_logger.h"
+#include "FreeRTOS.h"
+#include "task.h"
+#include <stdio.h>
 #include <string.h>
 
 #define PSDK_MIN(a, b) (((a) < (b)) ? (a) : (b))
+
+static uint8_t AppKeyIsHex(void)
+{
+    const char *key = USER_APP_KEY;
+    unsigned i;
+
+    for (i = 0U; key[i] != '\0'; ++i) {
+        char ch = key[i];
+        if ((ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F')) {
+            continue;
+        }
+        printf("PSDK: app key byte %u is not hexadecimal\r\n", i);
+        return 0U;
+    }
+    if (i == 0U || i > 32U) {
+        printf("PSDK: app key length is %u, limit 32\r\n", i);
+        return 0U;
+    }
+    return 1U;
+}
 
 static uint8_t CredentialsReady(void)
 {
@@ -47,8 +73,16 @@ static T_DjiReturnCode FillUserInfo(T_DjiUserInfo *userInfo)
 
 static T_DjiReturnCode PrintConsole(const uint8_t *data, uint16_t dataLen)
 {
+    static const char retry[] = "Command async send retry";
     uint16_t i;
 
+    /* The console buffer is length-delimited, not necessarily terminated. */
+    for (i = 0U; i + sizeof(retry) - 1U <= dataLen; ++i) {
+        if (memcmp(data + i, retry, sizeof(retry) - 1U) == 0) {
+            HalUart_MarkRetry();
+            break;
+        }
+    }
     for (i = 0U; i < dataLen; i++) {
         while (usart_flag_get(USART1, USART_TDBE_FLAG) == RESET) {
         }
@@ -57,11 +91,47 @@ static T_DjiReturnCode PrintConsole(const uint8_t *data, uint16_t dataLen)
     return DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS;
 }
 
+static void PrintAircraftInfo(void)
+{
+    T_DjiAircraftInfoBaseInfo base;
+    T_DjiAircraftVersion version;
+    bool connected;
+    T_DjiReturnCode rc = DjiAircraftInfo_GetBaseInfo(&base);
+    if (rc == DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
+        printf("AIR: type=%u%s series=%u\r\n", (unsigned)base.aircraftType,
+               base.aircraftType == DJI_AIRCRAFT_TYPE_M5TD ? " (Matrice 5TD)" : "",
+               (unsigned)base.aircraftSeries);
+        printf("AIR: port_type=%u%s mount=%u%s adapter=%u\r\n",
+               (unsigned)base.mountPositionType,
+               base.mountPositionType == DJI_MOUNT_POSITION_TYPE_EXTENSION_PORT_V3 ? " (E-Port V3)" : "",
+               (unsigned)base.mountPosition,
+               base.mountPosition == DJI_MOUNT_POSITION_EXTENSION_PORT_V3_NO2 ? " (E2)" : "",
+               (unsigned)base.djiAdapterType);
+    } else {
+        printf("AIR: base info failed 0x%08lX\r\n", (unsigned long)rc);
+    }
+    rc = DjiAircraftInfo_GetAircraftVersion(&version);
+    if (rc == DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
+        printf("AIR: aircraft version=%u.%u.%u.%u\r\n",
+               (unsigned)version.majorVersion, (unsigned)version.minorVersion,
+               (unsigned)version.modifyVersion, (unsigned)version.debugVersion);
+    } else {
+        printf("AIR: version failed 0x%08lX\r\n", (unsigned long)rc);
+    }
+    rc = DjiAircraftInfo_GetConnectionStatus(&connected);
+    if (rc == DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
+        printf("AIR: payload link=%s\r\n", connected ? "connected" : "disconnected");
+    } else {
+        printf("AIR: connection status failed 0x%08lX\r\n", (unsigned long)rc);
+    }
+}
+
 void Psdk_Start(void *argument)
 {
     T_DjiReturnCode returnCode;
 
     (void)argument;
+    printf("PSDK: task started\r\n");
     T_DjiUserInfo userInfo;
     T_DjiOsalHandler osalHandler = {
         .TaskCreate = Osal_TaskCreate,
@@ -102,25 +172,42 @@ void Psdk_Start(void *argument)
         .debugVersion = 1,
     };
 
-    if (CdcVcp_Init() == 0U) {
-        goto failed;
+    printf("PSDK: USB CDC ready, waiting for aircraft\r\n");
+    wk_cc_monitor_print();
+    {
+        unsigned waits = 0U;
+        while (!CdcVcp_IsConfigured()) {
+            vTaskDelay(pdMS_TO_TICKS(10));
+            if (++waits == 200U) {
+                waits = 0U;
+                wk_cc_monitor_print();
+                CdcVcp_PrintStatus();
+            }
+        }
     }
+    printf("PSDK: USB configured at %lu ms\r\n", (unsigned long)wk_timebase_get());
+    CdcVcp_PrintStatus();
+
 
     returnCode = DjiPlatform_RegOsalHandler(&osalHandler);
     if (returnCode != DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
+        printf("PSDK: OSAL register failed 0x%08lX\r\n", (unsigned long)returnCode);
         goto failed;
     }
     returnCode = DjiPlatform_RegHalUartHandler(&uartHandler);
     if (returnCode != DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
+        printf("PSDK: UART register failed 0x%08lX\r\n", (unsigned long)returnCode);
         goto failed;
     }
     returnCode = DjiLogger_AddConsole(&console);
     if (returnCode != DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
+        printf("PSDK: logger register failed 0x%08lX\r\n", (unsigned long)returnCode);
         goto failed;
     }
+    printf("PSDK: platform handlers registered\r\n");
 
-    if (CredentialsReady() == 0U) {
-        USER_LOG_ERROR("Fill Core/Inc/dji_sdk_app_info.h before aircraft bind.");
+    if (CredentialsReady() == 0U || AppKeyIsHex() == 0U) {
+        printf("PSDK: application identity is not usable\r\n");
         while (1) {
             Osal_TaskSleepMs(1000);
         }
@@ -128,38 +215,64 @@ void Psdk_Start(void *argument)
 
     returnCode = FillUserInfo(&userInfo);
     if (returnCode != DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
-        USER_LOG_ERROR("user info length error");
+        printf("PSDK: user info length error\r\n");
         goto failed;
     }
 
-    DjiCore_SetFirmwareVersion(firmwareVersion);
-    DjiCore_SetSerialNumber("CH4PSDK0001");
-
-    returnCode = DjiCore_Init(&userInfo);
+    returnCode = DjiCore_SetFirmwareVersion(firmwareVersion);
     if (returnCode != DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
-        USER_LOG_ERROR("core init error");
+        printf("PSDK: set firmware version failed 0x%08lX\r\n", (unsigned long)returnCode);
+        goto failed;
+    }
+    returnCode = DjiCore_SetSerialNumber("CH4PSDK0001");
+    if (returnCode != DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
+        printf("PSDK: set serial failed 0x%08lX\r\n", (unsigned long)returnCode);
+        goto failed;
+    }
+    printf("PSDK: starting core, serial CH4PSDK0001, CC via aircraft\r\n");
+
+    HalUart_StartInitStats();
+    returnCode = DjiCore_Init(&userInfo);
+    HalUart_PrintInitStats();
+    if (returnCode != DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
+        printf("PSDK: core init failed 0x%08lX\r\n", (unsigned long)returnCode);
+        goto failed;
+    }
+    printf("PSDK: core init OK\r\n");
+    wk_cc_monitor_print();
+    CdcVcp_PrintStatus();
+    PrintAircraftInfo();
+
+    returnCode = DjiCore_SetAlias("CH4");
+    if (returnCode != DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
+        printf("PSDK: set alias failed 0x%08lX\r\n", (unsigned long)returnCode);
+        goto failed;
+    }
+    returnCode = PsdkWidget_Start();
+    printf("PSDK: widget start 0x%08lX\r\n", (unsigned long)returnCode);
+    returnCode = PsdkData_Start();
+    printf("PSDK: data channel start 0x%08lX\r\n", (unsigned long)returnCode);
+    returnCode = DjiCore_ApplicationStart();
+    if (returnCode != DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
+        printf("PSDK: application start failed 0x%08lX\r\n", (unsigned long)returnCode);
         goto failed;
     }
 
-    DjiCore_SetAlias("CH4");
-    if (PsdkWidget_Start() != DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
-        USER_LOG_ERROR("widget start error");
-    }
-    if (PsdkData_Start() != DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
-        USER_LOG_ERROR("data channel start error");
-    }
-    if (DjiCore_ApplicationStart() != DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
-        USER_LOG_ERROR("application start error");
-        goto failed;
-    }
-
-    USER_LOG_INFO("PSDK started");
+    printf("PSDK: aircraft communication started\r\n");
     while (1) {
-        Osal_TaskSleepMs(1000);
+        Osal_TaskSleepMs(5000);
+        printf("PSDK: link running, USB %s\r\n",
+               CdcVcp_IsConfigured() ? "configured" : "disconnected");
+        wk_cc_monitor_print();
     }
 
 failed:
+    wk_cc_monitor_print();
+    CdcVcp_PrintStatus();
+    printf("PSDK: stopped\r\n");
     while (1) {
-        Osal_TaskSleepMs(1000);
+        Osal_TaskSleepMs(5000);
+        wk_cc_monitor_print();
+        printf("PA9: PSDK stopped, reset MCU to capture startup\r\n");
     }
 }

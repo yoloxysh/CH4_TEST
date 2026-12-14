@@ -58,7 +58,7 @@ extern "C" {
 /*#define WWDT_MODULE_ENABLED---------------------*/
 /*#define WDT_MODULE_ENABLED----------------------*/
 #define EXINT_MODULE_ENABLED
-/*#define SDIO_MODULE_ENABLED---------------------*/
+#define SDIO_MODULE_ENABLED
 /*#define XMC_MODULE_ENABLED----------------------*/
 #define USB_MODULE_ENABLED
 #define ACC_MODULE_ENABLED

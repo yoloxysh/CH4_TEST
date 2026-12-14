@@ -130,5 +130,130 @@ void wk_usart2_init(void)
 }
 
 /* add user code begin 1 */
+#include <stdio.h>
+#pragma import(__use_no_semihosting)
+
+enum { USART_LOG_CAP = 8192 };
+static char usart_log[USART_LOG_CAP];
+static unsigned usart_log_len;
+static int usart_log_truncated;
+
+const char *wk_usart_log_data(void)
+{
+  return usart_log;
+}
+
+unsigned wk_usart_log_length(void)
+{
+  return usart_log_len;
+}
+
+int wk_usart_log_truncated(void)
+{
+  return usart_log_truncated;
+}
+
+int fputc(int ch, FILE *stream)
+{
+  (void)stream;
+  if (!USART1->ctrl1_bit.uen) {
+    return EOF;
+  }
+  while (usart_flag_get(USART1, USART_TDBE_FLAG) == RESET) {
+  }
+  usart_data_transmit(USART1, (uint8_t)ch);
+  if (usart_log_len < USART_LOG_CAP) {
+    usart_log[usart_log_len++] = (char)ch;
+  } else {
+    usart_log_truncated = 1;
+  }
+  return (unsigned char)ch;
+}
+
+#if !defined(__MICROLIB)
+#include <rt_sys.h>
+#include <string.h>
+
+enum { CONSOLE_INPUT, CONSOLE_OUTPUT, CONSOLE_ERROR };
+const char __stdin_name[] = ":stdin";
+const char __stdout_name[] = ":stdout";
+const char __stderr_name[] = ":stderr";
+
+FILEHANDLE _sys_open(const char *name, int mode)
+{
+  (void)mode;
+  if (strcmp(name, __stdin_name) == 0) return CONSOLE_INPUT;
+  if (strcmp(name, __stdout_name) == 0) return CONSOLE_OUTPUT;
+  if (strcmp(name, __stderr_name) == 0) return CONSOLE_ERROR;
+  return -1;
+}
+
+int _sys_istty(FILEHANDLE handle)
+{
+  return handle >= CONSOLE_INPUT && handle <= CONSOLE_ERROR;
+}
+
+int _sys_close(FILEHANDLE handle)
+{
+  return _sys_istty(handle) ? 0 : -1;
+}
+
+int _sys_write(FILEHANDLE handle, const unsigned char *buf, unsigned len, int mode)
+{
+  unsigned i;
+  (void)mode;
+  if (handle != CONSOLE_OUTPUT && handle != CONSOLE_ERROR) return -1;
+  for (i = 0; i < len; i++) {
+    if (fputc(buf[i], handle == CONSOLE_ERROR ? stderr : stdout) == EOF) return i ? (int)(len - i) : -1;
+  }
+  return 0;
+}
+
+int _sys_read(FILEHANDLE handle, unsigned char *buf, unsigned len, int mode)
+{
+  (void)buf;
+  (void)mode;
+  /* No interactive stdin. Report EOF using the ARMCC runtime convention. */
+  return handle == CONSOLE_INPUT ? (int)(0x80000000U | len) : -1;
+}
+
+int _sys_seek(FILEHANDLE handle, long pos)
+{
+  (void)handle;
+  (void)pos;
+  return -1;
+}
+
+long _sys_flen(FILEHANDLE handle)
+{
+  (void)handle;
+  return -1;
+}
+
+int _sys_ensure(FILEHANDLE handle)
+{
+  return _sys_istty(handle) ? 0 : -1;
+}
+
+char *_sys_command_string(char *cmd, int len)
+{
+  (void)cmd;
+  (void)len;
+  return NULL;
+}
+
+void _ttywrch(int ch)
+{
+  (void)fputc(ch, stderr);
+}
+
+void _sys_exit(int status)
+{
+  (void)status;
+  for (;;) {
+    __WFI();
+  }
+}
+#endif
 
 /* add user code end 1 */

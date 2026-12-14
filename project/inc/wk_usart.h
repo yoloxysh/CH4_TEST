@@ -52,6 +52,9 @@ extern "C" {
   void wk_usart2_init(void);
 
 /* add user code begin exported functions */
+const char *wk_usart_log_data(void);
+unsigned wk_usart_log_length(void);
+int wk_usart_log_truncated(void);
 
 /* add user code end exported functions */
 

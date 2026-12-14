@@ -152,17 +152,12 @@ void wk_periph_clock_config(void)
   /* enable gpiob periph clock */
   crm_periph_clock_enable(CRM_GPIOB_PERIPH_CLOCK, TRUE);
 
-  /* enable gpioh periph clock */
-  crm_periph_clock_enable(CRM_GPIOH_PERIPH_CLOCK, TRUE);
-
-  /* enable usb_otgfs1 periph clock */
-  crm_periph_clock_enable(CRM_OTGFS1_PERIPH_CLOCK, TRUE);
+  /* enable usb_otgfs2 periph clock */
+  crm_periph_clock_enable(CRM_OTGFS2_PERIPH_CLOCK, TRUE);
 
   /* enable usart2 periph clock */
   crm_periph_clock_enable(CRM_USART2_PERIPH_CLOCK, TRUE);
 
-  /* enable i2c1 periph clock */
-  crm_periph_clock_enable(CRM_I2C1_PERIPH_CLOCK, TRUE);
 
   /* enable usart1 periph clock */
   crm_periph_clock_enable(CRM_USART1_PERIPH_CLOCK, TRUE);

@@ -20,24 +20,24 @@
 /* add user code end 0 */
 
 /**
-  * @brief  init usb_otgfs1 function
+  * @brief  init usb_otgfs2 function
   * @param  none
   * @retval none
   */
-void wk_usb_otgfs1_init(void)
+void wk_usb_otgfs2_init(void)
 {
-  /* add user code begin usb_otgfs1_init 0 */
+  /* add user code begin usb_otgfs2_init 0 */
 
-  /* add user code end usb_otgfs1_init 0 */
-  /* add user code begin usb_otgfs1_init 1 */
+  /* add user code end usb_otgfs2_init 0 */
+  /* add user code begin usb_otgfs2_init 1 */
 
-  /* add user code end usb_otgfs1_init 1 */
+  /* add user code end usb_otgfs2_init 1 */
 
   crm_usb_clock_source_select(CRM_USB_CLOCK_SOURCE_HICK);
 
-  /* add user code begin usb_otgfs1_init 2 */
+  /* add user code begin usb_otgfs2_init 2 */
 
-  /* add user code end usb_otgfs1_init 2 */
+  /* add user code end usb_otgfs2_init 2 */
 }
 
 /* add user code begin 1 */

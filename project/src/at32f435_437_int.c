@@ -195,7 +195,7 @@ void SysTick_Handler(void)
 }
 
 /* add user code begin 1 */
-void OTGFS1_IRQHandler(void)
+void OTGFS2_IRQHandler(void)
 {
   CdcVcp_IrqHandler();
 }

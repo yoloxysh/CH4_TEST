@@ -45,11 +45,17 @@ extern "C" {
 
 /* exported functions ------------------------------------------------------- */
 
-  /* init i2c1 function. */
-  void wk_i2c1_init(void);
+  /* init i2c2 function. PA0 = SCL, PA1 = SDA. */
+  void wk_i2c2_init(void);
 
 /* add user code begin exported functions */
+#define CC_NRST_PIN                      GPIO_PINS_4
 
+void wk_cc_nrst_boot(void);
+void wk_cc_nrst_release(void);
+void wk_cc_nrst_reset(void);
+void wk_cc_monitor_init(void);
+void wk_cc_monitor_print(void);
 /* add user code end exported functions */
 
 #ifdef __cplusplus

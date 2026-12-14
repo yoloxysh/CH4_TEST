@@ -54,7 +54,7 @@ void SysTick_Handler(void);
 
 
 /* add user code begin exported functions */
-void OTGFS1_IRQHandler(void);
+void OTGFS2_IRQHandler(void);
 /* add user code end exported functions */
 
 #ifdef __cplusplus

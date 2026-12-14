@@ -10,13 +10,14 @@
       <TargetName>AT32F435RGT7_WorkBench</TargetName>
       <ToolsetNumber>0x4</ToolsetNumber>
       <ToolsetName>ARM-ADS</ToolsetName>
+      <pArmCC>5060750::V5.06 update 6 (build 750)::.\ARMCC</pArmCC>
       <pCCUsed>5060750::V5.06 update 6 (build 750)::.\ARMCC</pCCUsed>
       <uAC6>0</uAC6>
       <TargetOption>
         <TargetCommonOption>
           <Device>-AT32F435RGT7</Device>
           <Vendor>ArteryTek</Vendor>
-          <PackID>ArteryTek.AT32F435_437_DFP.2.1.7</PackID>
+          <PackID>ArteryTek.AT32F435_437_DFP.2.1.4</PackID>
           <Cpu>IRAM(0x20000000,0x60000) IROM(0x08000000,0x100000) CPUTYPE("Cortex-M4") FPU2 CLOCK(12000000) ELITTLE</Cpu>
           <FlashUtilSpec></FlashUtilSpec>
           <StartupFile></StartupFile>
@@ -313,7 +314,7 @@
           </ArmAdsMisc>
           <Cads>
             <interw>1</interw>
-            <Optim>1</Optim>
+            <Optim>2</Optim>
             <oTime>0</oTime>
             <SplitLS>0</SplitLS>
             <OneElfS>1</OneElfS>
@@ -328,8 +329,8 @@
             <uC99>1</uC99>
             <uGnu>0</uGnu>
             <useXO>0</useXO>
-            <v6Lang>1</v6Lang>
-            <v6LangP>1</v6LangP>
+            <v6Lang>3</v6Lang>
+            <v6LangP>3</v6LangP>
             <vShortEn>1</vShortEn>
             <vShortWch>1</vShortWch>
             <v6Lto>0</v6Lto>
@@ -339,7 +340,7 @@
               <MiscControls>--gnu --diag_suppress=66</MiscControls>
               <Define>AT32F435RGT7, USE_STDPERIPH_DRIVER</Define>
               <Undefine></Undefine>
-              <IncludePath>..\..\libraries\drivers\inc;..\..\libraries\cmsis\cm4\core_support;..\..\libraries\cmsis\cm4\device_support;..\inc;../../middlewares/freertos/source/include;../../middlewares/freertos/source/portable/memmang;../../middlewares/freertos/source/portable/rvds/ARM_CM4F;..\..\middlewares\psdk\include;..\src\psdk;..\src\usb</IncludePath>
+              <IncludePath>..\..\libraries\drivers\inc;..\..\libraries\cmsis\cm4\core_support;..\..\libraries\cmsis\cm4\device_support;..\inc;../../middlewares/freertos/source/include;../../middlewares/freertos/source/portable/memmang;../../middlewares/freertos/source/portable/rvds/ARM_CM4F;..\..\middlewares\psdk\include;..\src\psdk;..\src\usb;..\..\middlewares\fatfs</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -419,6 +420,16 @@
               <FilePath>..\src\wk_acc.c</FilePath>
             </File>
             <File>
+              <FileName>soft_i2c.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\soft_i2c.c</FilePath>
+            </File>
+            <File>
+              <FileName>hal_i2c.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\hal_i2c.c</FilePath>
+            </File>
+            <File>
               <FileName>wk_i2c.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\src\wk_i2c.c</FilePath>
@@ -427,6 +438,26 @@
               <FileName>wk_spi.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\src\wk_spi.c</FilePath>
+            </File>
+            <File>
+              <FileName>tf_info.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\tf_info.c</FilePath>
+            </File>
+            <File>
+              <FileName>ff.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\middlewares\fatfs\ff.c</FilePath>
+            </File>
+            <File>
+              <FileName>ffunicode.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\middlewares\fatfs\ffunicode.c</FilePath>
+            </File>
+            <File>
+              <FileName>tf_filesystem.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\tf_filesystem.c</FilePath>
             </File>
             <File>
               <FileName>wk_usart.c</FileName>
@@ -532,6 +563,11 @@
               <FileName>at32f435_437_spi.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\libraries\drivers\src\at32f435_437_spi.c</FilePath>
+            </File>
+            <File>
+              <FileName>at32f435_437_sdio.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\libraries\drivers\src\at32f435_437_sdio.c</FilePath>
             </File>
             <File>
               <FileName>at32f435_437_usart.c</FileName>
