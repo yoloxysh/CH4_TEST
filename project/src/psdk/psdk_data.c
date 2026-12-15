@@ -1,11 +1,10 @@
 #include "psdk_data.h"
 #include "dji_low_speed_data_channel.h"
 #include "dji_aircraft_info.h"
-#include "dji_logger.h"
 
 static T_DjiReturnCode Data_OnReceive(const uint8_t *data, uint16_t len)
 {
-    USER_LOG_INFO("low speed data %u bytes", len);
+    (void)len;
     (void)data;
     return DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS;
 }

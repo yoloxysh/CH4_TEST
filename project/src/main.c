@@ -88,7 +88,6 @@ int main(void)
 
   /* Make startup visible even if the timebase or USB initialization stalls. */
   wk_usart1_init();
-  printf("PA9: USART1 ready 115200\r\n");
 
   /* nvic config. */
   wk_nvic_config();
@@ -146,7 +145,6 @@ int main(void)
 #else
 
 #if !TF_STORAGE_ONLY
-  printf("PA9: CC reset done, starting USB2\r\n");
   /* init usart2 function. */
   wk_usart2_init();
 
@@ -159,9 +157,6 @@ int main(void)
     printf("PSDK: OTGFS2 device mode failed\r\n");
     for (;;) { __WFI(); }
   }
-  printf("PSDK: USB attached at %lu ms (OTGFS2 VCOM 2CA3:F002)\r\n",
-         (unsigned long)wk_timebase_get());
-
   /* init spi1 function. */
   wk_spi1_init();
 #endif
@@ -171,8 +166,6 @@ int main(void)
 #if TF_STORAGE_ONLY
   printf("PA9 boot - TF storage only\r\n");
   Tf_MountAndList();
-#else
-  printf("PA9 boot - PSDK USB\r\n");
 #endif
   /* add user code end 2 */
 

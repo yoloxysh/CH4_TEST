@@ -10,9 +10,11 @@
 #include "dji_sdk_app_info.h"
 #include "dji_core.h"
 #include "dji_aircraft_info.h"
+#include "dji_fc_subscription.h"
 #include "dji_logger.h"
 #include "FreeRTOS.h"
 #include "task.h"
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -91,6 +93,76 @@ static T_DjiReturnCode PrintConsole(const uint8_t *data, uint16_t dataLen)
     return DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS;
 }
 
+static int32_t Tenths(float value)
+{
+    return (int32_t)(value * 10.0f);
+}
+
+static void PrintSignedTenths(float value)
+{
+    int32_t scaled = Tenths(value);
+    int32_t whole = scaled / 10;
+    int32_t fraction = scaled % 10;
+
+    if (fraction < 0) {
+        fraction = -fraction;
+    }
+    if (scaled < 0 && whole == 0) {
+        printf("-0.%ld", (long)fraction);
+    } else {
+        printf("%ld.%ld", (long)whole, (long)fraction);
+    }
+}
+
+static void PrintAttitude(void)
+{
+    T_DjiFcSubscriptionQuaternion quaternion;
+    T_DjiReturnCode rc;
+    float pitch;
+    float roll;
+    float yaw;
+    const float radToDeg = 57.2957795f;
+
+    rc = DjiFcSubscription_GetLatestValueOfTopic(DJI_FC_SUBSCRIPTION_TOPIC_QUATERNION,
+                                                 (uint8_t *)&quaternion, sizeof(quaternion), NULL);
+    if (rc != DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
+        printf("ATT: read failed 0x%08lX\r\n", (unsigned long)rc);
+        return;
+    }
+
+    /* Body FRD to ground NED, Hamilton quaternion, same conversion as the PSDK sample. */
+    pitch = asinf(-2.0f * quaternion.q1 * quaternion.q3 + 2.0f * quaternion.q0 * quaternion.q2) * radToDeg;
+    roll = atan2f(2.0f * quaternion.q2 * quaternion.q3 + 2.0f * quaternion.q0 * quaternion.q1,
+                  -2.0f * quaternion.q1 * quaternion.q1 - 2.0f * quaternion.q2 * quaternion.q2 + 1.0f) * radToDeg;
+    yaw = atan2f(2.0f * quaternion.q1 * quaternion.q2 + 2.0f * quaternion.q0 * quaternion.q3,
+                 -2.0f * quaternion.q2 * quaternion.q2 - 2.0f * quaternion.q3 * quaternion.q3 + 1.0f) * radToDeg;
+
+    printf("ATT: pitch=");
+    PrintSignedTenths(pitch);
+    printf(" roll=");
+    PrintSignedTenths(roll);
+    printf(" yaw=");
+    PrintSignedTenths(yaw);
+    printf(" deg\r\n");
+}
+
+static T_DjiReturnCode StartAttitude(void)
+{
+    T_DjiReturnCode rc = DjiFcSubscription_Init();
+
+    if (rc != DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
+        printf("ATT: subscription init failed 0x%08lX\r\n", (unsigned long)rc);
+        return rc;
+    }
+    rc = DjiFcSubscription_SubscribeTopic(DJI_FC_SUBSCRIPTION_TOPIC_QUATERNION,
+                                          DJI_DATA_SUBSCRIPTION_TOPIC_10_HZ, NULL);
+    if (rc != DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
+        printf("ATT: subscribe failed 0x%08lX\r\n", (unsigned long)rc);
+        return rc;
+    }
+    return DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS;
+}
+
 static void PrintAircraftInfo(void)
 {
     T_DjiAircraftInfoBaseInfo base;
@@ -131,7 +203,6 @@ void Psdk_Start(void *argument)
     T_DjiReturnCode returnCode;
 
     (void)argument;
-    printf("PSDK: task started\r\n");
     T_DjiUserInfo userInfo;
     T_DjiOsalHandler osalHandler = {
         .TaskCreate = Osal_TaskCreate,
@@ -154,7 +225,7 @@ void Psdk_Start(void *argument)
     };
     T_DjiLoggerConsole console = {
         .func = PrintConsole,
-        .consoleLevel = DJI_LOGGER_CONSOLE_LOG_LEVEL_INFO,
+        .consoleLevel = DJI_LOGGER_CONSOLE_LOG_LEVEL_ERROR,
         .isSupportColor = false,
     };
     T_DjiHalUartHandler uartHandler = {
@@ -172,21 +243,9 @@ void Psdk_Start(void *argument)
         .debugVersion = 1,
     };
 
-    printf("PSDK: USB CDC ready, waiting for aircraft\r\n");
-    wk_cc_monitor_print();
-    {
-        unsigned waits = 0U;
-        while (!CdcVcp_IsConfigured()) {
-            vTaskDelay(pdMS_TO_TICKS(10));
-            if (++waits == 200U) {
-                waits = 0U;
-                wk_cc_monitor_print();
-                CdcVcp_PrintStatus();
-            }
-        }
+    while (!CdcVcp_IsConfigured()) {
+        vTaskDelay(pdMS_TO_TICKS(10));
     }
-    printf("PSDK: USB configured at %lu ms\r\n", (unsigned long)wk_timebase_get());
-    CdcVcp_PrintStatus();
 
 
     returnCode = DjiPlatform_RegOsalHandler(&osalHandler);
@@ -204,8 +263,6 @@ void Psdk_Start(void *argument)
         printf("PSDK: logger register failed 0x%08lX\r\n", (unsigned long)returnCode);
         goto failed;
     }
-    printf("PSDK: platform handlers registered\r\n");
-
     if (CredentialsReady() == 0U || AppKeyIsHex() == 0U) {
         printf("PSDK: application identity is not usable\r\n");
         while (1) {
@@ -229,18 +286,11 @@ void Psdk_Start(void *argument)
         printf("PSDK: set serial failed 0x%08lX\r\n", (unsigned long)returnCode);
         goto failed;
     }
-    printf("PSDK: starting core, serial CH4PSDK0001, CC via aircraft\r\n");
-
-    HalUart_StartInitStats();
     returnCode = DjiCore_Init(&userInfo);
-    HalUart_PrintInitStats();
     if (returnCode != DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
         printf("PSDK: core init failed 0x%08lX\r\n", (unsigned long)returnCode);
         goto failed;
     }
-    printf("PSDK: core init OK\r\n");
-    wk_cc_monitor_print();
-    CdcVcp_PrintStatus();
     PrintAircraftInfo();
 
     returnCode = DjiCore_SetAlias("CH4");
@@ -249,30 +299,33 @@ void Psdk_Start(void *argument)
         goto failed;
     }
     returnCode = PsdkWidget_Start();
-    printf("PSDK: widget start 0x%08lX\r\n", (unsigned long)returnCode);
+    if (returnCode != DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
+        printf("PSDK: widget start failed 0x%08lX\r\n", (unsigned long)returnCode);
+    }
     returnCode = PsdkData_Start();
-    printf("PSDK: data channel start 0x%08lX\r\n", (unsigned long)returnCode);
+    if (returnCode != DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
+        printf("PSDK: data channel start failed 0x%08lX\r\n", (unsigned long)returnCode);
+    }
     returnCode = DjiCore_ApplicationStart();
     if (returnCode != DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
         printf("PSDK: application start failed 0x%08lX\r\n", (unsigned long)returnCode);
         goto failed;
     }
 
-    printf("PSDK: aircraft communication started\r\n");
+    returnCode = StartAttitude();
+    if (returnCode != DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS) {
+        goto failed;
+    }
+    Osal_TaskSleepMs(300);
+    PrintAttitude();
     while (1) {
-        Osal_TaskSleepMs(5000);
-        printf("PSDK: link running, USB %s\r\n",
-               CdcVcp_IsConfigured() ? "configured" : "disconnected");
-        wk_cc_monitor_print();
+        Osal_TaskSleepMs(1000);
+        PrintAttitude();
     }
 
 failed:
-    wk_cc_monitor_print();
-    CdcVcp_PrintStatus();
     printf("PSDK: stopped\r\n");
     while (1) {
         Osal_TaskSleepMs(5000);
-        wk_cc_monitor_print();
-        printf("PA9: PSDK stopped, reset MCU to capture startup\r\n");
     }
 }

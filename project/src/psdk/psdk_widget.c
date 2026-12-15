@@ -40,7 +40,6 @@ static T_DjiReturnCode Widget_SetValue(E_DjiWidgetType widgetType, uint32_t inde
     (void)userData;
     if (index == 0U) {
         s_buttonValue = value;
-        USER_LOG_INFO("widget button %ld", (long)value);
     }
     return DJI_ERROR_SYSTEM_MODULE_CODE_SUCCESS;
 }
